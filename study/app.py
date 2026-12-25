@@ -10,10 +10,13 @@
 有 API Key 时：把检索片段作为上下文调用大模型生成回答（接口层预留）。
 API Key 只从环境变量 YUKINO_LLM_API_KEY 读取，绝不硬编码。
 
-用法：
-  python3 app.py "TCP三次握手为什么需要三次？"
-  python3 app.py            # 进入交互模式
-  python3 app.py --demo     # 跑内置演示问题
+用法（问题完全自由输入，不是代码写死的）：
+  python3 app.py "TCP为什么要三次握手"   # 单次自由提问，问什么都行
+  python3 app.py                        # 交互模式：循环输入任意问题，q/quit 退出
+  python3 app.py --demo                 # 可选：仅用几个示例问题演示效果
+
+口语化问法（「为啥」「咋算」等）会经同义词扩展后再检索；
+资料里确实没有相关内容时明确回答「资料里没有」，绝不编造。
 """
 import math
 import os
@@ -51,6 +54,59 @@ def load_chunks(data_dir: Path):
     return chunks
 
 
+# ---------------- 口语化处理：停用词 + 同义词扩展 ----------------
+# 提问是自由输入的，弟弟怎么口语怎么问都行，这里把口语表达翻译成资料里的正式说法。
+STOP_PHRASES = [
+    "请问", "麻烦", "帮我", "告诉我", "我想知道", "想问一下", "问一下",
+    "是什么", "什么是", "怎么样", "怎么回事", "咋回事", "为啥", "为什么",
+    "怎么", "咋", "如何", "能不能", "可以吗", "吗", "呢", "啊", "呀", "吧",
+    "的", "了", "是", "在", "有", "和", "与", "或", "那个", "这个", "一下",
+]
+
+# 口语/简称 -> 资料中的正式术语（命中任一键，就把扩展词加入检索）
+SYNONYMS = {
+    "握手": "TCP 三次握手 SYN ACK 建立连接",
+    "挥手": "TCP 四次挥手 FIN TIME_WAIT 释放连接",
+    "断开": "TCP 四次挥手 FIN TIME_WAIT 释放连接",
+    "子网": "子网划分 CIDR 网络地址 广播地址 子网掩码 主机",
+    "广播地址": "广播地址 子网划分 CIDR",
+    "咋算": "计算 方法 公式",
+    "怎么算": "计算 方法 公式",
+    "算": "计算 方法",
+    "路由": "路由器 路由表 最长前缀匹配 转发",
+    "域名": "DNS 域名解析",
+    "网址": "DNS 域名解析 HTTP",
+    "冲突": "CSMA/CD 以太网 冲突 随机等待",
+    "积分": "不定积分 定积分 分部积分 换元",
+    "求导": "导数 微分 求导法则",
+    "极限": "极限 洛必达 等价无穷小",
+    "级数": "级数 收敛 幂级数 泰勒",
+    "单词": "词汇 单词记忆 艾宾浩斯 词根词缀",
+    "背词": "单词记忆 艾宾浩斯 复习",
+    "记不住": "单词记忆 艾宾浩斯 遗忘曲线 复习",
+    "作文": "作文模板 应用文 大作文",
+    "阅读": "阅读理解 真题 定位",
+    "长难句": "长难句 主干 从句 划分",
+}
+
+
+def expand_query(question: str) -> str:
+    """自由提问的改写：去掉口语停用词，再按同义词表扩展关键词。"""
+    q = question.strip()
+    extra = []
+    for key, expansion in SYNONYMS.items():
+        if key in q:
+            extra.append(expansion)
+    cleaned = q
+    for phrase in sorted(STOP_PHRASES, key=len, reverse=True):
+        cleaned = cleaned.replace(phrase, " ")
+    return (cleaned + " " + " ".join(extra)).strip() or q
+
+
+# 相关度门槛：最高分低于此值视为资料里没有，诚实回答而不是硬凑无关片段。
+MIN_SCORE = 0.12
+
+
 # ---------------- 分词与 TF-IDF ----------------
 def tokenize(text: str):
     """英文/数字按词切分；中文用单字 + 字二元组（bigram），无需分词库。"""
@@ -80,7 +136,7 @@ class TfidfIndex:
         return {t: v / norm for t, v in vec.items()}
 
     def search(self, query: str, top_k: int = 3):
-        qvec = self._vec(tokenize(query))
+        qvec = self._vec(tokenize(expand_query(query)))
         scored = []
         for i, dvec in enumerate(self.doc_vecs):
             score = sum(w * dvec.get(t, 0.0) for t, w in qvec.items())
@@ -139,8 +195,11 @@ def llm_answer(question: str, hits):
 def answer(index: TfidfIndex, question: str):
     hits = index.search(question, top_k=3)
     print(f"\n❓ {question}")
+    # 门槛过滤：最高相关度太低 = 资料里确实没有，诚实说明，绝不硬凑/编造。
+    hits = [(s, c) for s, c in hits if s >= MIN_SCORE]
     if not hits:
-        print("资料里没找到相关内容，换个问法试试，或往 data/ 里加笔记。")
+        print("💬 资料里没有相关内容，雪乃不编造哦。换个问法试试，"
+              "或把相关笔记放进 data/ 目录再问我。")
         return
     generated = llm_answer(question, hits)
     if generated:
@@ -178,7 +237,7 @@ def main():
     elif args:
         answer(index, " ".join(args))
     else:
-        print("输入问题回车提问，输入 q 退出。")
+        print("自由提问模式：想问什么直接打字回车（口语化也行），输入 q 或 quit 退出。")
         while True:
             try:
                 q = input("\n弟弟问：").strip()

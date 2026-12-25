@@ -12,20 +12,22 @@
 ```bash
 cd study
 
-# 1) 资料问答演示（4 个预设问题，带引用来源）
-python3 app.py --demo
+# 1) 自由提问（问题不是写死的，问什么都行，口语化也可以）
+python3 app.py "TCP为什么要三次握手"
+python3 app.py "为啥握手非得搞三次啊，两次不行吗"
+python3 app.py "子网那个广播地址咋算来着"
+python3 app.py            # 交互模式：循环输入任意问题，输入 q 或 quit 退出
+python3 app.py --demo     # 可选：仅用几个示例问题演示效果，不是提问入口
 
-# 2) 直接提问
-python3 app.py "TCP三次握手为什么需要三次？"
-python3 app.py            # 交互模式，输入 q 退出
+# 资料里没有的问题（如「今天天气怎么样」）会明确回答「资料里没有」，不编造。
 
-# 3) 计网闯关（6 关）
+# 2) 计网闯关（默认真实交互：自己答题判分）
 python3 modules/quiz_network.py
-python3 modules/quiz_network.py --demo
+python3 modules/quiz_network.py --demo   # 可选：预设答案自动跑一遍，仅作演示/自检
 
-# 4) 单词抽背（62 词，错词加权，错词本本地 JSON）
+# 3) 单词抽背（默认真实交互：自己作答，错词加权，错词本本地 JSON）
 python3 modules/vocab.py
-python3 modules/vocab.py --demo
+python3 modules/vocab.py --demo          # 可选：预设作答自动跑一遍，仅作演示/自检
 python3 modules/vocab.py --list
 ```
 
@@ -33,8 +35,12 @@ python3 modules/vocab.py --list
 
 1. **切块**：`data/` 下的 Markdown 笔记按 `##` 标题切成知识块。
 2. **索引**：自实现 TF-IDF；中文用单字 + 字二元组分词，不依赖分词库/向量库。
-3. **检索**：问题与知识块算余弦相似度，取最相关的 3 块。
-4. **回答**：
+3. **自由提问改写**：问题完全由用户输入。口语停用词（「为啥」「咋」「怎么样」等）
+   先剔除，再按同义词表把口语/简称扩展成资料中的正式术语（如「握手」→
+   「TCP 三次握手 SYN ACK」），纯标准库实现。
+4. **检索**：改写后的问题与知识块算余弦相似度，取最相关的 3 块；
+   最高相关度低于门槛（0.12）视为资料里没有，明确回答没有，绝不硬凑无关片段。
+5. **回答**：
    - 无 API Key：抽取式回答，直接给出最相关原文 + 引用来源（文件、章节、相关度）。
    - 有 API Key：把检索片段作为上下文交给大模型生成回答，并标注引用；
      调用失败自动降级抽取式，永不崩。
