@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>学姐的手机</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  html,body{height:100%;overflow:hidden;background:#2b2135;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  #stage{position:relative;width:100%;max-width:430px;height:100dvh;margin:0 auto;background:linear-gradient(180deg,#f7e8f3 0%,#f3eafd 55%,#e8f2fb 100%);display:flex;flex-direction:column;overflow:hidden}
+  /* 右侧64px安全区：所有关键UI避开 */
+  #phone{flex:1;display:flex;flex-direction:column;width:calc(100% - 64px);min-height:0}
+  #statusbar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 4px;color:#6b5b7a;font-size:12px;font-weight:600}
+  #header{display:flex;align-items:center;gap:10px;padding:6px 14px 10px}
+  #lotusAvatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#ffb7d5,#ff8fb8);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 12px rgba(255,143,184,.45);border:2px solid #fff}
+  #header .name{font-size:17px;font-weight:800;color:#3d2c4a}
+  #header .sub{font-size:11px;color:#9a86ad;margin-top:1px}
+  #roundBadge{margin-left:auto;background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:#c2548a;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  #meters{padding:2px 14px 8px;display:flex;flex-direction:column;gap:6px}
+  .meter{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}
+  .meter .label{width:52px;color:#6b5b7a}
+  .meter .track{flex:1;height:12px;background:rgba(255,255,255,.75);border-radius:999px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.08)}
+  .meter .fill{height:100%;border-radius:999px;transition:width .6s cubic-bezier(.34,1.56,.64,1)}
+  #personaFill{background:linear-gradient(90deg,#ff9ec4,#ff6fa5)}
+  #shameFill{background:linear-gradient(90deg,#b388ff,#7c4dff)}
+  .meter .num{width:30px;text-align:right;color:#3d2c4a}
+  #timerWrap{padding:0 14px 6px}
+  #timerTrack{height:6px;background:rgba(255,255,255,.7);border-radius:999px;overflow:hidden}
+  #timerFill{height:100%;width:100%;background:linear-gradient(90deg,#ffd166,#ff8fab);border-radius:999px}
+  #timerFill.danger{background:linear-gradient(90deg,#ff5252,#ff1744)}
+  #chat{flex:1;overflow-y:auto;padding:10px 12px 16px;min-height:0;scrollbar-width:none}
+  #chat::-webkit-scrollbar{display:none}
+  .sys{text-align:center;font-size:11px;color:#a58fb8;margin:8px 0}
+  .row{display:flex;gap:8px;margin:10px 0;align-items:flex-end;animation:pop .35s cubic-bezier(.34,1.56,.64,1)}
+  .row.me{flex-direction:row-reverse}
+  @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.95)}to{opacity:1;transform:none}}
+  .ava{width:36px;height:36px;flex:0 0 36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.1)}
+  .bubble{max-width:74%;padding:10px 13px;border-radius:18px;font-size:15px;line-height:1.5;color:#33253f;background:#fff;box-shadow:0 3px 10px rgba(90,60,120,.1);border-bottom-left-radius:6px;word-break:break-word}
+  .row.me .bubble{background:linear-gradient(135deg,#ff9ec4,#ff7fab);color:#fff;border-bottom-left-radius:18px;border-bottom-right-radius:6px}
+  .who{font-size:11px;color:#9a86ad;margin:0 0 3px 44px;font-weight:600}
+  .typing{display:inline-flex;gap:4px;padding:12px 14px}
+  .typing i{width:7px;height:7px;border-radius:50%;background:#c9a8d8;animation:blink 1s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes blink{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+  .delta{text-align:center;font-size:13px;font-weight:800;margin:6px 0;animation:pop .4s}
+  .delta.good{color:#e7548f}.delta.bad{color:#7c4dff}
+  #options{padding:8px 14px 104px;display:flex;flex-direction:column;gap:10px}
+  .opt{border:none;cursor:pointer;text-align:left;padding:15px 16px;border-radius:18px;font-size:16px;font-weight:700;line-height:1.45;color:#3d2c4a;background:#fff;box-shadow:0 6px 16px rgba(90,60,120,.14);border:2px solid #f3d9e8;transition:transform .12s}
+  .opt:active{transform:scale(.97)}
+  .opt .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;margin-right:8px;vertical-align:2px}
+  .opt.safe .tag{background:#e6f7ee;color:#1d9e63}
+  .opt.fun .tag{background:#f1e8ff;color:#7c4dff}
+  .opt:disabled{opacity:.55}
+  #result{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:20px 84px 110px 20px;background:rgba(43,33,53,.45);backdrop-filter:blur(3px);z-index:5}
+  #card{background:linear-gradient(180deg,#fff,#fff5fa);border-radius:26px;padding:26px 22px;text-align:center;width:100%;max-width:330px;box-shadow:0 20px 50px rgba(0,0,0,.3);animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
+  #card .lotus{font-size:52px}
+  #card h1{font-size:27px;color:#3d2c4a;margin:8px 0 4px}
+  #card .quote{font-size:15px;color:#c2548a;font-weight:700;line-height:1.6;margin:8px 0}
+  #card .stats{display:flex;gap:8px;margin:16px 0}
+  #card .stat{flex:1;background:#fdf0f6;border-radius:14px;padding:10px 4px}
+  #card .stat b{display:block;font-size:20px;color:#3d2c4a}
+  #card .stat span{font-size:11px;color:#9a86ad}
+  #again{width:100%;border:none;cursor:pointer;padding:16px;border-radius:999px;font-size:18px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff8fb8,#ff5f9e);box-shadow:0 10px 24px rgba(255,95,158,.45)}
+  #again:active{transform:scale(.97)}
+  .shake{animation:shake .45s}
+  @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="phone">
+    <div id="statusbar"><span>19:19</span><span>学姐的手机 📱</span><span>🔋 87%</span></div>
+    <div id="header">
+      <div id="lotusAvatar">🪷</div>
+      <div><div class="name">Lotus 学姐</div><div class="sub">你捡到了她的手机，帮她回消息吧</div></div>
+      <div id="roundBadge">1/12</div>
+    </div>
+    <div id="meters">
+      <div class="meter"><span class="label">💗 人设值</span><div class="track"><div class="fill" id="personaFill" style="width:60%"></div></div><span class="num" id="personaNum">60</span></div>
+      <div class="meter"><span class="label">🫣 社死值</span><div class="track"><div class="fill" id="shameFill" style="width:10%"></div></div><span class="num" id="shameNum">10</span></div>
+    </div>
+    <div id="timerWrap"><div id="timerTrack"><div id="timerFill"></div></div></div>
+    <div id="chat"></div>
+    <div id="options"></div>
+  </div>
+  <div id="result">
+    <div id="card">
+      <div class="lotus">🪷</div>
+      <h1 id="endTitle"></h1>
+      <div class="quote" id="endQuote"></div>
+      <div class="stats">
+        <div class="stat"><b id="stPersona"></b><span>人设值</span></div>
+        <div class="stat"><b id="stShame"></b><span>社死值</span></div>
+        <div class="stat"><b id="stSafe"></b><span>稳妥回复</span></div>
+        <div class="stat"><b id="stFun"></b><span>整活回复</span></div>
+      </div>
+      <button id="again">再来一局</button>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+/* ===== 纯逻辑（可测试） ===== */
+var ROUNDS_TOTAL = 12, TIME_LIMIT = 8000;
+function clamp(v){ return Math.max(0, Math.min(100, v)); }
+function endingFor(persona, shame, safe, fun){
+  if (shame >= 85) return {title:"社死现场本场", quote:"学姐醒来看到聊天记录，当场想换个星球生活。"};
+  if (persona >= 85 && shame < 35) return {title:"人设守护者", quote:"温柔学姐人设稳如泰山，谁看了都说靠谱。"};
+  if (fun >= 8 && shame < 70) return {title:"整活大师", quote:"每句回复都是节目效果，朋友们笑到捶桌。"};
+  if (persona >= 60 && fun >= 4) return {title:"活人感拉满", quote:"有梗又靠谱，这才是真人学姐该有的样子。"};
+  if (safe >= 9) return {title:"稳如老狗", quote:"滴水不漏，就是有点像客服机器人。"};
+  return {title:"人设摇摇欲坠", quote:"学姐的形象在崩塌边缘反复横跳。"};
+}
+function shuffle(a, rnd){ a=a.slice(); rnd=rnd||Math.random;
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(rnd()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+
+/* ===== 剧本 ===== */
+var SCRIPT = [
+ {who:"闺蜜小桃",ava:"🍑",bg:"#ffe3ec",msg:"姐妹！！期末周了，你计网复习到哪了？我还在第一章门口徘徊😭",
+  options:[
+   {text:"别慌，我整理好重点了，今晚发你，一起过！",type:"safe",reply:"呜呜你就是我的神，奶茶我请🧋",persona:8,shame:-2},
+   {text:"复习？我的复习进度和我的发际线一样，遥遥无期",type:"fun",reply:"哈哈哈哈你嘴替本替吧，笑死",persona:2,shame:6}]},
+ {who:"弟弟",ava:"🐶",bg:"#e3f2fd",msg:"姐姐，我子网划分又算错了……192.168.1.130/26 网络地址到底是啥",
+  options:[
+   {text:"是 .128 哦，广播 .191，乖，再算一遍就会了",type:"safe",reply:"姐姐好厉害！我懂了！",persona:8,shame:-2},
+   {text:"问就是 .130，错了算我的（并不）",type:"fun",reply:"姐？？我差点就交上去了！",persona:-4,shame:8}]},
+ {who:"导师王老师",ava:"🎓",bg:"#e8f5e9",msg:"Lotus，明天组会你汇报一下考研复习进度和科研想法，准备好了吗？",
+  options:[
+   {text:"老师好，PPT已准备好，明天准时汇报",type:"safe",reply:"好的，期待你的分享。",persona:9,shame:-3},
+   {text:"老师，我的进度是：进度条加载中……",type:"fun",reply:"……明天当面聊聊。",persona:-8,shame:12}]},
+ {who:"crush 阿泽",ava:"🌙",bg:"#ede7f6",msg:"今天图书馆看到你了，你认真看书的样子……挺好看的",
+  options:[
+   {text:"谢谢呀，你也是。明天还去图书馆吗？",type:"safe",reply:"去！我帮你占座",persona:7,shame:-2},
+   {text:"好看吧？考研上岸限定皮肤，过时不候",type:"fun",reply:"哈哈哈那我得抓紧看了",persona:3,shame:5}]},
+ {who:"妈妈",ava:"🌸",bg:"#fff3e0",msg:"宝贝，钱够花吗？天冷了多穿点，别熬夜，听见没",
+  options:[
+   {text:"够的妈妈，我穿秋裤了，今晚早睡，爱你",type:"safe",reply:"乖宝贝，妈妈放心了❤️",persona:8,shame:-3},
+   {text:"妈，我现在是熬夜冠军，奖杯是黑眼圈",type:"fun",reply:"？？？我给你寄枸杞去",persona:-3,shame:7}]},
+ {who:"闺蜜小桃",ava:"🍑",bg:"#ffe3ec",msg:"新开的奶茶店第二杯半价！！走不走走不走",
+  options:[
+   {text:"走！我请你，复习完这章就出发",type:"safe",reply:"好耶！姐妹局启动🧋🧋",persona:7,shame:-2},
+   {text:"半价的奶茶，配全价的体重，我先谢了",type:"fun",reply:"你清醒得让我害怕",persona:2,shame:5}]},
+ {who:"弟弟",ava:"🐶",bg:"#e3f2fd",msg:"姐姐我好累，不想学了，想摆烂一整天",
+  options:[
+   {text:"累了就休息会儿，姐姐陪你，休息完再战",type:"safe",reply:"呜呜姐姐最好了，充完电继续！",persona:9,shame:-3},
+   {text:"摆！摆烂也是考研的一部分（不是）",type:"fun",reply:"姐你这话我截图当壁纸了",persona:1,shame:6}]},
+ {who:"考研搭子",ava:"📚",bg:"#e0f2f1",msg:"高数强化课你刷到第几讲了？我感觉我被数学抛弃了",
+  options:[
+   {text:"刷到第12讲了，笔记发你，咱们互相监督",type:"safe",reply:"靠谱！上岸搭子锁死🔒",persona:8,shame:-2},
+   {text:"数学抛弃我的时候，连分手费都没给",type:"fun",reply:"哈哈哈哈真实到心痛",persona:2,shame:6}]},
+ {who:"crush 阿泽",ava:"🌙",bg:"#ede7f6",msg:"周末有个展览，一起去吗？就……我们俩",
+  options:[
+   {text:"好呀，周六下午见，我很期待",type:"safe",reply:"太好了，我订票！",persona:8,shame:-2},
+   {text:"去！但我先说好，我看展只看出口在哪",type:"fun",reply:"哈哈那我陪你找出口",persona:3,shame:5}]},
+ {who:"导师王老师",ava:"🎓",bg:"#e8f5e9",msg:"你上次说的 LLM+RAG 选题，文献看得怎么样了？",
+  options:[
+   {text:"老师，看了6篇了，整理成表格发您邮箱了",type:"safe",reply:"很好，继续保持。",persona:9,shame:-3},
+   {text:"老师，文献看了，脑子没跟上",type:"fun",reply:"……周五来我办公室。",persona:-8,shame:12}]},
+ {who:"妈妈",ava:"🌸",bg:"#fff3e0",msg:"隔壁王阿姨说她女儿都相亲了，你呢？",
+  options:[
+   {text:"妈，我先考研，上岸了再说，乖",type:"safe",reply:"行吧，学习要紧，妈妈等你好消息",persona:7,shame:-2},
+   {text:"我的正缘在录取通知书里，妈你别急",type:"fun",reply:"这孩子，嘴越来越贫了",persona:2,shame:6}]},
+ {who:"闺蜜小桃",ava:"🍑",bg:"#ffe3ec",msg:"快看我新拍的照片，活人感拉满没？？",
+  options:[
+   {text:"拉满了！这张绝美，立刻发朋友圈",type:"safe",reply:"嘿嘿，姐妹眼光就是好",persona:7,shame:-2},
+   {text:"活人感有了，活人味也挺冲",type:"fun",reply:"？？？你礼貌吗哈哈哈",persona:1,shame:7}]},
+ {who:"弟弟",ava:"🐶",bg:"#e3f2fd",msg:"姐姐，TCP三次握手我又忘了，救救",
+  options:[
+   {text:"记住口诀：我来了→我听到了我也来了→我也听到了",type:"safe",reply:"秒懂！姐姐是天才",persona:8,shame:-2},
+   {text:"握三次还记不住，你俩不熟啊",type:"fun",reply:"姐你好毒舌我好爱",persona:2,shame:6}]},
+ {who:"考研搭子",ava:"📚",bg:"#e0f2f1",msg:"凌晨两点还在刷题，我是不是太卷了",
+  options:[
+   {text:"卷可以，别熬坏身体，明天早起陪你背单词",type:"safe",reply:"有你真好，晚安搭子",persona:8,shame:-2},
+   {text:"你卷得我梦里都在做题，赔我睡眠",type:"fun",reply:"哈哈哈哈明天请你咖啡",persona:2,shame:5}]}
+];
+var SPECIAL = {who:"学姐本人",ava:"🪷",bg:"#ffe3ec",msg:"？？？谁在用我手机回消息，我人设要崩了！",
+  options:[
+   {text:"对不起学姐！我马上还给你，人设我守住了！",type:"safe",reply:"哼，算你识相，奶茶赔罪",persona:6,shame:-6},
+   {text:"学姐你的人设已经被我盘活了，活人感拉满",type:"fun",reply:"……你等着，我记住你了",persona:-2,shame:10}]};
+
+/* ===== 游戏状态 ===== */
+var state = null;
+function newGame(rnd){
+  var deck = shuffle(SCRIPT, rnd).slice(0, ROUNDS_TOTAL);
+  return {deck:deck, idx:0, persona:60, shame:10, safe:0, fun:0, specialUsed:false, over:false};
+}
+function applyChoice(st, opt){
+  st.persona = clamp(st.persona + opt.persona);
+  st.shame = clamp(st.shame + opt.shame);
+  if (opt.type === "safe") st.safe++; else st.fun++;
+  st.idx++;
+  if (!st.specialUsed && st.shame >= 55 && st.idx < st.deck.length){
+    st.deck.splice(st.idx, 0, SPECIAL); st.specialUsed = true;
+  }
+  if (st.idx >= st.deck.length) st.over = true;
+  return st;
+}
+function timeoutChoice(round){ /* 超时自动选整活（社死）选项 */
+  for (var i=0;i<round.options.length;i++) if (round.options[i].type==="fun") return round.options[i];
+  return round.options[0];
+}
+
+/* ===== UI ===== */
+if (typeof document !== "undefined"){
+  var chat=document.getElementById("chat"), optionsEl=document.getElementById("options");
+  var personaFill=document.getElementById("personaFill"), shameFill=document.getElementById("shameFill");
+  var personaNum=document.getElementById("personaNum"), shameNum=document.getElementById("shameNum");
+  var roundBadge=document.getElementById("roundBadge"), timerFill=document.getElementById("timerFill");
+  var resultEl=document.getElementById("result"), stage=document.getElementById("stage");
+  var timer=null, deadline=0, locked=false, audioCtx=null;
+
+  function beep(freq,dur,type,vol){
+    try{
+      audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+      var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type=type||"sine"; o.frequency.value=freq;
+      g.gain.setValueAtTime(vol||0.12,audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+dur);
+    }catch(e){}
+  }
+  function sndMsg(){ beep(880,.12,"sine",.1); setTimeout(function(){beep(1174,.14,"sine",.1);},90); }
+  function sndSafe(){ beep(659,.15,"triangle",.12); setTimeout(function(){beep(988,.2,"triangle",.12);},100); }
+  function sndFun(){ beep(523,.12,"square",.06); setTimeout(function(){beep(784,.12,"square",.06);},90); setTimeout(function(){beep(1046,.2,"square",.06);},180); }
+  function sndShame(){ beep(220,.35,"sawtooth",.08); setTimeout(function(){beep(185,.4,"sawtooth",.08);},160); }
+  function vibrate(ms){ if(navigator.vibrate) navigator.vibrate(ms); }
+
+  function scrollChat(){ chat.scrollTop = chat.scrollHeight; }
+  function addSys(t){ var d=document.createElement("div"); d.className="sys"; d.textContent=t; chat.appendChild(d); scrollChat(); }
+  function addMsg(who,ava,bg,text,me){
+    if(!me){ var w=document.createElement("div"); w.className="who"; w.textContent=who; chat.appendChild(w); }
+    var row=document.createElement("div"); row.className="row"+(me?" me":"");
+    var a=document.createElement("div"); a.className="ava"; a.style.background=bg; a.textContent=ava;
+    var b=document.createElement("div"); b.className="bubble"; b.textContent=text;
+    row.appendChild(a); row.appendChild(b); chat.appendChild(row); scrollChat();
+    return b;
+  }
+  function addDelta(opt,timeout){
+    var d=document.createElement("div");
+    var bad = opt.shame>=8;
+    d.className="delta "+(bad?"bad":"good");
+    d.textContent=(timeout?"⏰ 超时！手滑发出去了 ":"")+"人设值 "+(opt.persona>=0?"+":"")+opt.persona+"　社死值 "+(opt.shame>=0?"+":"")+opt.shame;
+    chat.appendChild(d); scrollChat();
+  }
+  function renderMeters(){
+    personaFill.style.width=state.persona+"%"; shameFill.style.width=state.shame+"%";
+    personaNum.textContent=state.persona; shameNum.textContent=state.shame;
+    roundBadge.textContent=Math.min(state.idx+1,state.deck.length)+"/"+state.deck.length;
+  }
+  function stopTimer(){ if(timer){clearInterval(timer);timer=null;} }
+  function startTimer(round){
+    stopTimer(); deadline=Date.now()+TIME_LIMIT;
+    timerFill.style.width="100%"; timerFill.className="";
+    timer=setInterval(function(){
+      var left=deadline-Date.now();
+      timerFill.style.width=Math.max(0,left/TIME_LIMIT*100)+"%";
+      if(left<2500) timerFill.className="danger";
+      if(left<=0){ stopTimer(); choose(timeoutChoice(round),true); }
+    },80);
+  }
+  function showRound(){
+    locked=false; renderMeters();
+    var round=state.deck[state.idx];
+    var who=document.createElement("div"); who.className="who"; who.textContent=round.who; chat.appendChild(who);
+    var row=document.createElement("div"); row.className="row";
+    var a=document.createElement("div"); a.className="ava"; a.style.background=round.bg; a.textContent=round.ava;
+    var b=document.createElement("div"); b.className="bubble typing"; b.innerHTML="<i></i><i></i><i></i>";
+    row.appendChild(a); row.appendChild(b); chat.appendChild(row); scrollChat();
+    optionsEl.innerHTML="";
+    setTimeout(function(){
+      b.className="bubble"; b.textContent="";
+      var text=round.msg, i=0; sndMsg(); vibrate(15);
+      var tw=setInterval(function(){
+        i++; b.textContent=text.slice(0,i); scrollChat();
+        if(i>=text.length){ clearInterval(tw); showOptions(round); }
+      },28);
+    },550);
+  }
+  function showOptions(round){
+    optionsEl.innerHTML="";
+    round.options.forEach(function(opt){
+      var btn=document.createElement("button");
+      btn.className="opt "+opt.type;
+      btn.innerHTML='<span class="tag">'+(opt.type==="safe"?"稳妥":"整活")+"</span>";
+      btn.appendChild(document.createTextNode(opt.text));
+      btn.onclick=function(){ choose(opt,false); };
+      optionsEl.appendChild(btn);
+    });
+    startTimer(round);
+  }
+  function choose(opt,timeout){
+    if(locked) return; locked=true; stopTimer();
+    var round=state.deck[state.idx];
+    Array.prototype.forEach.call(optionsEl.children,function(b){b.disabled=true;});
+    addMsg("学姐","🪷","#ffe3ec",opt.text,true);
+    if(opt.type==="safe") sndSafe(); else sndFun();
+    if(opt.shame>=8){ sndShame(); vibrate([40,40,80]); stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake"); }
+    else vibrate(25);
+    applyChoice(state,opt); renderMeters(); addDelta(opt,timeout);
+    setTimeout(function(){
+      addMsg(round.who,round.ava,round.bg,opt.reply,false); sndMsg();
+      optionsEl.innerHTML="";
+      setTimeout(function(){ if(state.over) showResult(); else showRound(); },950);
+    },650);
+  }
+  function showResult(){
+    var end=endingFor(state.persona,state.shame,state.safe,state.fun);
+    document.getElementById("endTitle").textContent=end.title;
+    document.getElementById("endQuote").textContent=end.quote;
+    document.getElementById("stPersona").textContent=state.persona;
+    document.getElementById("stShame").textContent=state.shame;
+    document.getElementById("stSafe").textContent=state.safe;
+    document.getElementById("stFun").textContent=state.fun;
+    resultEl.style.display="flex";
+    sndFun(); vibrate([30,50,30,50,90]);
+  }
+  function start(){
+    state=newGame(); chat.innerHTML=""; resultEl.style.display="none";
+    addSys("— 你捡到了学姐的手机，她还没发现 —");
+    addSys("帮她回复消息：稳妥守人设，整活涨社死，8秒不选自动整活！");
+    showRound();
+  }
+  document.getElementById("again").onclick=start;
+  document.addEventListener("touchmove",function(e){ if(e.target!==chat && !chat.contains(e.target)) e.preventDefault(); },{passive:false});
+  document.addEventListener("contextmenu",function(e){e.preventDefault();});
+  start();
+}
+if (typeof module!=="undefined" && module.exports){
+  module.exports={SCRIPT:SCRIPT,SPECIAL:SPECIAL,newGame:newGame,applyChoice:applyChoice,timeoutChoice:timeoutChoice,endingFor:endingFor,clamp:clamp,ROUNDS_TOTAL:ROUNDS_TOTAL};
+}
+</script>
+</body>
+</html>

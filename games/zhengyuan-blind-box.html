@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>正缘盲盒</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:linear-gradient(180deg,#2b1055 0%,#4a1a6b 34%,#7b2d8b 62%,#c94f7c 100%);
+    color:#fff;position:relative;
+  }
+  #stars{position:absolute;inset:0;pointer-events:none}
+  .star{position:absolute;border-radius:50%;background:#fff;animation:twinkle 2.6s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}
+  .moon{position:absolute;top:34px;left:22px;width:44px;height:44px;border-radius:50%;
+    background:radial-gradient(circle at 38% 38%,#fffbe8,#ffe9a8 60%,#ffd76e);
+    box-shadow:0 0 34px 10px rgba(255,231,160,.45);pointer-events:none}
+  /* 右侧 64px 安全区：内容区整体左移避让 */
+  #stage{position:relative;height:100%;width:calc(100% - 64px);max-width:400px;margin:0 auto;
+    display:flex;flex-direction:column;align-items:center;padding:14px 10px 96px}
+  #hud{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;
+    padding:5px 12px;font-size:13px;font-weight:600;backdrop-filter:blur(4px);white-space:nowrap}
+  #title{font-size:21px;font-weight:800;letter-spacing:3px;text-shadow:0 2px 14px rgba(255,140,200,.8)}
+  #prompt{margin-top:12px;font-size:19px;font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,.35);min-height:26px;text-align:center}
+  #dots{display:flex;gap:10px;margin-top:8px;height:14px}
+  .dot{width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.75);transition:all .2s}
+  .dot.on{background:#ffd76e;border-color:#ffd76e;box-shadow:0 0 12px #ffd76e;transform:scale(1.2)}
+  #boxWrap{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
+  #box{width:min(68vw,262px);cursor:pointer;filter:drop-shadow(0 22px 30px rgba(20,0,50,.5));
+    animation:bob 2.8s ease-in-out infinite;transform-origin:50% 85%}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-12px) rotate(1deg)}}
+  #box.shake1{animation:shake1 .45s ease}
+  #box.shake2{animation:shake2 .55s ease}
+  @keyframes shake1{0%,100%{transform:rotate(0)}20%{transform:rotate(-6deg) scale(1.03)}45%{transform:rotate(5deg)}70%{transform:rotate(-3deg) scale(1.02)}}
+  @keyframes shake2{0%,100%{transform:rotate(0)}15%{transform:rotate(-10deg) scale(1.06)}35%{transform:rotate(9deg)}55%{transform:rotate(-7deg) scale(1.05)}75%{transform:rotate(5deg)}}
+  #box.burst{animation:burst .5s ease forwards}
+  @keyframes burst{0%{transform:scale(1)}35%{transform:scale(1.16) rotate(-3deg)}100%{transform:scale(.2) rotate(8deg);opacity:0}}
+  .crack{opacity:0;transition:opacity .25s}
+  .crack.show{opacity:.9}
+  #lidGlow{opacity:0;transition:opacity .3s}
+  #lidGlow.show{opacity:1}
+  /* 结果卡 */
+  #card{display:none;width:min(76vw,286px);border-radius:22px;padding:20px 18px 16px;text-align:center;position:relative;
+    background:linear-gradient(165deg,#fff7fb,#ffe3f0 55%,#ffd3e6);color:#5b2144;
+    box-shadow:0 24px 44px rgba(20,0,50,.55);border:4px solid #f7b8d0}
+  #card.show{display:block;animation:flipIn .65s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes flipIn{0%{transform:rotateY(90deg) scale(.7);opacity:0}60%{transform:rotateY(-12deg) scale(1.05);opacity:1}100%{transform:rotateY(0) scale(1)}}
+  #card.sr{border-color:#c9a7ff;background:linear-gradient(165deg,#faf5ff,#e9dcff 55%,#d9c2ff);color:#3d1a63;
+    box-shadow:0 24px 44px rgba(40,0,90,.6),0 0 34px rgba(180,130,255,.65)}
+  #card.ssr{border-color:#ffd76e;color:#5c3a00;
+    background:linear-gradient(165deg,#fffdf2,#ffefc2 50%,#ffe29a);
+    box-shadow:0 24px 48px rgba(60,30,0,.55),0 0 46px rgba(255,205,80,.9)}
+  #card.ssr::after{content:"";position:absolute;inset:-4px;border-radius:22px;pointer-events:none;
+    background:linear-gradient(115deg,transparent 30%,rgba(255,120,200,.35) 42%,rgba(120,220,255,.35) 52%,rgba(255,240,150,.45) 62%,transparent 74%);
+    background-size:260% 260%;animation:holo 2.2s linear infinite}
+  @keyframes holo{0%{background-position:110% 0}100%{background-position:-60% 0}}
+  #rarity{font-size:15px;font-weight:900;letter-spacing:4px}
+  #card.r #rarity{color:#e56aa0}#card.sr #rarity{color:#8b4fe0}#card.ssr #rarity{color:#d9930d}
+  #symbol{font-size:74px;line-height:1.15;margin:2px 0;text-shadow:0 6px 18px rgba(0,0,0,.18)}
+  #cardName{font-size:25px;font-weight:900;letter-spacing:1px}
+  #cardText{font-size:15px;line-height:1.55;margin-top:8px;min-height:46px;font-weight:600}
+  #fateRow{margin-top:10px;font-size:14px;font-weight:700}
+  #fateBar{height:10px;border-radius:99px;background:rgba(0,0,0,.12);margin-top:6px;overflow:hidden}
+  #fateFill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff8fb8,#ff4f8b);
+    transition:width .9s cubic-bezier(.2,1,.3,1)}
+  #newBadge{position:absolute;top:-13px;right:-9px;background:#ff4f8b;color:#fff;font-weight:900;font-size:14px;
+    padding:5px 13px;border-radius:999px;transform:rotate(9deg);box-shadow:0 6px 16px rgba(255,79,139,.6);display:none}
+  #disclaimer{margin-top:11px;font-size:11px;opacity:.55}
+  /* 底部操作区（避开抖音文案区，整体上移） */
+  #actions{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+  #againBtn{display:none;border:none;cursor:pointer;font-family:inherit;
+    background:linear-gradient(180deg,#ff7eb0,#ff4f8b);color:#fff;font-size:21px;font-weight:900;letter-spacing:2px;
+    padding:15px 54px;border-radius:999px;box-shadow:0 12px 28px rgba(255,79,139,.55),inset 0 2px 0 rgba(255,255,255,.5)}
+  #againBtn.show{display:block;animation:popIn .4s cubic-bezier(.2,1.6,.4,1)}
+  #againBtn:active{transform:scale(.95)}
+  @keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  #pityRow{width:100%;max-width:300px;font-size:12.5px;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+  #pityBar{height:8px;border-radius:99px;background:rgba(255,255,255,.25);margin-top:5px;overflow:hidden}
+  #pityFill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#c9a7ff,#ffd76e);transition:width .5s}
+  #bookBtn{border:1.5px solid rgba(255,255,255,.65);background:rgba(255,255,255,.14);color:#fff;cursor:pointer;
+    font-family:inherit;font-size:14.5px;font-weight:700;padding:8px 24px;border-radius:999px}
+  #bookBtn:active{transform:scale(.95)}
+  /* 图鉴面板 */
+  #book{display:none;position:absolute;inset:0;background:rgba(30,8,55,.92);z-index:30;
+    padding:20px 74px 110px 16px;overflow-y:auto}
+  #book.show{display:block}
+  #book h2{font-size:20px;letter-spacing:2px;margin-bottom:4px}
+  #bookSub{font-size:13px;opacity:.85;margin-bottom:14px}
+  #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .cell{border-radius:15px;padding:12px 4px 9px;text-align:center;background:rgba(255,255,255,.1);
+    border:2px solid rgba(255,255,255,.22)}
+  .cell .sym{font-size:31px;line-height:1.2}
+  .cell .nm{font-size:12.5px;font-weight:700;margin-top:3px}
+  .cell .rr{font-size:10.5px;font-weight:900;letter-spacing:1px;opacity:.9}
+  .cell.locked{opacity:.42;filter:grayscale(1)}
+  .cell.sr{border-color:#c9a7ff}.cell.ssr{border-color:#ffd76e;box-shadow:0 0 16px rgba(255,205,80,.55)}
+  #closeBook{margin-top:16px;width:100%;border:none;cursor:pointer;font-family:inherit;
+    background:linear-gradient(180deg,#ff7eb0,#ff4f8b);color:#fff;font-size:17px;font-weight:900;
+    padding:13px;border-radius:999px}
+  .particle{position:absolute;pointer-events:none;z-index:20;font-weight:900;will-change:transform,opacity}
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<div class="moon"></div>
+
+<div id="stage">
+  <div id="hud">
+    <div class="chip" id="countChip">已拆 0 个</div>
+    <div id="title">正缘盲盒</div>
+    <div class="chip" id="bookChip">图鉴 0/18</div>
+  </div>
+
+  <div id="prompt">点三下，拆开你的正缘盲盒</div>
+  <div id="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+
+  <div id="boxWrap">
+    <svg id="box" viewBox="0 0 260 260" aria-label="正缘盲盒">
+      <defs>
+        <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ff9ec4"/><stop offset="1" stop-color="#f45d97"/>
+        </linearGradient>
+        <linearGradient id="lidG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#c9a7ff"/><stop offset="1" stop-color="#9b5de5"/>
+        </linearGradient>
+        <linearGradient id="ribbonG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffe29a"/><stop offset="1" stop-color="#ffb703"/>
+        </linearGradient>
+        <radialGradient id="glowG" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#fff3b0" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <ellipse id="lidGlow" cx="130" cy="118" rx="118" ry="26" fill="url(#glowG)"/>
+      <!-- 盒身 -->
+      <rect x="38" y="112" width="184" height="122" rx="14" fill="url(#bodyG)"/>
+      <rect x="38" y="112" width="184" height="20" rx="10" fill="#ffffff" opacity=".22"/>
+      <!-- 盒身爱心图案 -->
+      <g fill="#ffffff" opacity=".35">
+        <path d="M70 168c-6-9-22-4-22 6 0 9 12 14 22 22 10-8 22-13 22-22 0-10-16-15-22-6z" transform="scale(.62) translate(28 108)"/>
+        <path d="M70 168c-6-9-22-4-22 6 0 9 12 14 22 22 10-8 22-13 22-22 0-10-16-15-22-6z" transform="scale(.5) translate(268 196)"/>
+        <circle cx="196" cy="150" r="4"/><circle cx="66" cy="216" r="4"/><circle cx="206" cy="208" r="3"/>
+      </g>
+      <!-- 竖缎带 -->
+      <rect x="114" y="112" width="32" height="122" fill="url(#ribbonG)"/>
+      <!-- 盒盖 -->
+      <rect x="28" y="82" width="204" height="40" rx="13" fill="url(#lidG)"/>
+      <rect x="28" y="82" width="204" height="13" rx="6" fill="#ffffff" opacity=".28"/>
+      <rect x="114" y="82" width="32" height="40" fill="url(#ribbonG)"/>
+      <!-- 蝴蝶结 -->
+      <g fill="url(#ribbonG)" stroke="#e08e00" stroke-width="2">
+        <path d="M130 84C104 52 66 56 70 76c3 17 40 20 60 8z"/>
+        <path d="M130 84c26-32 64-28 60-8-3 17-40 20-60 8z"/>
+      </g>
+      <circle cx="130" cy="84" r="13" fill="#ffb703" stroke="#e08e00" stroke-width="2"/>
+      <path d="M130 78c-3-4-10-2-10 3 0 4 6 7 10 10 4-3 10-6 10-10 0-5-7-7-10-3z" fill="#fff"/>
+      <!-- 问号 -->
+      <text x="130" y="196" text-anchor="middle" font-size="46" font-weight="900" fill="#ffffff" opacity=".92"
+        font-family="PingFang SC,Microsoft YaHei,sans-serif">?</text>
+      <!-- 裂纹 -->
+      <path class="crack" id="crack1" d="M92 118l10 18-8 14 12 16" fill="none" stroke="#7a1f4d" stroke-width="3.5" stroke-linecap="round"/>
+      <path class="crack" id="crack2" d="M176 116l-12 20 10 13-11 18M102 150l-18 8M164 149l19 7" fill="none" stroke="#7a1f4d" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
+
+    <div id="card">
+      <div id="newBadge">NEW!</div>
+      <div id="rarity">R</div>
+      <div id="symbol">♈</div>
+      <div id="cardName">白羊座</div>
+      <div id="cardText"></div>
+      <div id="fateRow">缘分指数 <span id="fateNum">88</span>%
+        <div id="fateBar"><div id="fateFill"></div></div>
+      </div>
+      <div id="disclaimer">拆盒结果随机生成 · 仅供娱乐，别拿它判正缘</div>
+    </div>
+  </div>
+
+  <div id="actions">
+    <button id="againBtn">再拆一个</button>
+    <div id="pityRow">
+      <span id="pityText">保底进度 0/10 · 10 抽必出 SR 以上</span>
+      <div id="pityBar"><div id="pityFill"></div></div>
+    </div>
+    <button id="bookBtn">我的图鉴</button>
+  </div>
+</div>
+
+<div id="book">
+  <h2>正缘图鉴</h2>
+  <div id="bookSub"></div>
+  <div id="grid"></div>
+  <button id="closeBook">继续拆盒</button>
+</div>
+
+<script>
+"use strict";
+/* ============ 卡池与抽卡逻辑（纯逻辑，可独立测试） ============ */
+var CARDS = [
+  /* R：8 星座 + 2 梗卡 */
+  {id:"aries",  rarity:"R", symbol:"♈", name:"白羊座正缘", fate:86, text:"你的正缘是白羊座！热烈直球，喜欢就说，绝不让你猜。"},
+  {id:"taurus", rarity:"R", symbol:"♉", name:"金牛座正缘", fate:88, text:"你的正缘是金牛座！慢热但靠谱，认准了就不撒手。"},
+  {id:"gemini", rarity:"R", symbol:"♊", name:"双子座正缘", fate:82, text:"你的正缘是双子座！话痨本痨，跟他聊天永远不冷场。"},
+  {id:"cancer", rarity:"R", symbol:"♋", name:"巨蟹座正缘", fate:90, text:"你的正缘是巨蟹座！温柔顾家，会记得你所有小习惯。"},
+  {id:"virgo",  rarity:"R", symbol:"♍", name:"处女座正缘", fate:84, text:"你的正缘是处女座！嘴上挑剔，心里把你排第一。"},
+  {id:"libra2", rarity:"R", symbol:"♎", name:"天秤座正缘", fate:87, text:"你的正缘是天秤座！颜值在线，纠结的时候靠你拍板。"},
+  {id:"sagit",  rarity:"R", symbol:"♐", name:"射手座正缘", fate:83, text:"你的正缘是射手座！带你到处跑，快乐是他的超能力。"},
+  {id:"capri",  rarity:"R", symbol:"♑", name:"摩羯座正缘", fate:89, text:"你的正缘是摩羯座！闷声干大事，未来规划里全是你。"},
+  {id:"digua",  rarity:"R", symbol:"🍠", name:"烤地瓜正缘", fate:99, text:"你的正缘是烤地瓜！冬天捧在手里，暖手又暖心。"},
+  {id:"naicha", rarity:"R", symbol:"🧋", name:"奶茶正缘", fate:97, text:"你的正缘是奶茶！全糖去冰，快乐直接拉满。"},
+  /* SR：4 星座 + 2 梗卡 */
+  {id:"leo",    rarity:"SR", symbol:"♌", name:"狮子座正缘", fate:93, text:"你的正缘是狮子座！霸道又宠溺，全世界都知道他喜欢你。"},
+  {id:"scorpio",rarity:"SR", symbol:"♏", name:"天蝎座正缘", fate:95, text:"你的正缘是天蝎座！爱得深沉，占有欲只对你一个人。"},
+  {id:"aqua",   rarity:"SR", symbol:"♒", name:"水瓶座正缘", fate:91, text:"你的正缘是水瓶座！脑洞清奇，总能给你意想不到的浪漫。"},
+  {id:"pisces", rarity:"SR", symbol:"♓", name:"双鱼座正缘", fate:96, text:"你的正缘是双鱼座！浪漫天花板，情话不要钱地往外冒。"},
+  {id:"kaoyan", rarity:"SR", symbol:"🎓", name:"上岸后正缘", fate:98, text:"正缘在考研上岸后！先上岸，爱情在录取通知书后面排队。"},
+  {id:"cat",    rarity:"SR", symbol:"🐱", name:"小猫正缘", fate:94, text:"你的正缘是小猫！它已经在你怀里了，还找什么找。"},
+  /* SSR：隐藏款 */
+  {id:"lotus",  rarity:"SSR", symbol:"🪷", name:"金色莲花正缘", fate:100, text:"隐藏款！你的正缘如金色莲花，出淤泥而不染，好运与爱情双双开花。"},
+  {id:"yuelao", rarity:"SSR", symbol:"🧧", name:"月老亲签正缘", fate:100, text:"隐藏款！月老亲自给你牵的红线，跑不掉的，安心等他出现。"}
+];
+var RATES = {R:0.70, SR:0.25, SSR:0.05};
+var PITY_LIMIT = 10;          /* 10 抽必出 SR 以上 */
+var PITY_SSR_RATE = 0.17;     /* 保底那一抽里 SSR 的占比 */
+
+function poolOf(rarity){ return CARDS.filter(function(c){return c.rarity===rarity;}); }
+
+/* state: {pity: 距上次 SR 以上已抽的次数}；rng: 返回 [0,1) 的函数（可注入便于测试） */
+function drawCard(state, rng){
+  rng = rng || Math.random;
+  var rarity;
+  if (state.pity >= PITY_LIMIT - 1){
+    rarity = rng() < PITY_SSR_RATE ? "SSR" : "SR";
+  } else {
+    var r = rng();
+    rarity = r < RATES.SSR ? "SSR" : (r < RATES.SSR + RATES.SR ? "SR" : "R");
+  }
+  var pool = poolOf(rarity);
+  var card = pool[Math.floor(rng() * pool.length)];
+  state.pity = rarity === "R" ? state.pity + 1 : 0;
+  return card;
+}
+
+if (typeof module !== "undefined" && module.exports){
+  module.exports = {CARDS:CARDS, RATES:RATES, PITY_LIMIT:PITY_LIMIT, drawCard:drawCard, poolOf:poolOf};
+}
+
+/* ============ 界面与交互 ============ */
+if (typeof document !== "undefined") (function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var box=$("box"), cardEl=$("card"), promptEl=$("prompt"), againBtn=$("againBtn");
+  var dots=document.querySelectorAll(".dot");
+
+  /* 星星背景 */
+  var stars=$("stars"), i, s;
+  for(i=0;i<70;i++){
+    s=document.createElement("div"); s.className="star";
+    var sz=(Math.random()*2.6+1.2).toFixed(1);
+    s.style.width=sz+"px"; s.style.height=sz+"px";
+    s.style.left=(Math.random()*100)+"%"; s.style.top=(Math.random()*78)+"%";
+    s.style.animationDelay=(Math.random()*2.6)+"s";
+    stars.appendChild(s);
+  }
+
+  /* 存档 */
+  var save={count:0, pity:0, owned:{}};
+  try{
+    var raw=localStorage.getItem("zhengyuan-blindbox");
+    if(raw){ var p=JSON.parse(raw); if(p&&typeof p==="object") save={count:p.count|0,pity:p.pity|0,owned:p.owned||{}}; }
+  }catch(e){}
+  function persist(){ try{ localStorage.setItem("zhengyuan-blindbox", JSON.stringify(save)); }catch(e){} }
+  function ownedCount(){ return Object.keys(save.owned).length; }
+
+  function refreshHud(){
+    $("countChip").textContent="已拆 "+save.count+" 个";
+    $("bookChip").textContent="图鉴 "+ownedCount()+"/"+CARDS.length;
+    $("pityText").textContent="保底进度 "+save.pity+"/"+PITY_LIMIT+" · 10 抽必出 SR 以上";
+    $("pityFill").style.width=(save.pity/PITY_LIMIT*100)+"%";
+  }
+  refreshHud();
+
+  /* 音效（WebAudio 合成） */
+  var AC=null;
+  function audio(){
+    if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+    if(AC&&AC.state==="suspended") AC.resume();
+    return AC;
+  }
+  function tone(freq,dur,type,vol,when,slideTo){
+    var ac=audio(); if(!ac) return;
+    var t=ac.currentTime+(when||0), o=ac.createOscillator(), g=ac.createGain();
+    o.type=type||"sine"; o.frequency.setValueAtTime(freq,t);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+    g.gain.setValueAtTime(vol||0.16,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+  }
+  function noiseBurst(dur,vol){
+    var ac=audio(); if(!ac) return;
+    var n=Math.floor(ac.sampleRate*dur), buf=ac.createBuffer(1,n,ac.sampleRate), d=buf.getChannelData(0);
+    for(var j=0;j<n;j++) d[j]=(Math.random()*2-1)*(1-j/n);
+    var src=ac.createBufferSource(); src.buffer=buf;
+    var f=ac.createBiquadFilter(); f.type="bandpass"; f.frequency.value=1800;
+    var g=ac.createGain(); g.gain.value=vol||0.22;
+    src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
+  }
+  function sndTap(step){ tone(300+step*90,0.14,"triangle",0.2,0,180+step*60); noiseBurst(0.06,0.1); }
+  function sndBurst(rarity){
+    noiseBurst(0.32,0.3); tone(520,0.35,"triangle",0.2,0,1040);
+    if(rarity==="SR"){ [659,784,988].forEach(function(f,k){ tone(f,0.32,"sine",0.17,k*0.09); }); }
+    if(rarity==="SSR"){ [523,659,784,1047,1319,1568].forEach(function(f,k){ tone(f,0.5,"sine",0.18,k*0.11); }); }
+  }
+  function buzz(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }
+
+  /* 粒子 */
+  var GLYPHS=["♥","★","✦","●","❀"];
+  var COLORS=["#ffd76e","#ff8fb8","#c9a7ff","#ffffff","#8be9fd"];
+  function particles(cx,cy,n,big){
+    for(var k=0;k<n;k++){
+      var el=document.createElement("div"); el.className="particle";
+      el.textContent=GLYPHS[Math.floor(Math.random()*GLYPHS.length)];
+      el.style.color=COLORS[Math.floor(Math.random()*COLORS.length)];
+      el.style.fontSize=(big?16+Math.random()*22:12+Math.random()*15)+"px";
+      el.style.left=cx+"px"; el.style.top=cy+"px";
+      document.body.appendChild(el);
+      var ang=Math.random()*Math.PI*2, dist=(big?120:75)+Math.random()*(big?190:120);
+      var dx=Math.cos(ang)*dist, dy=Math.sin(ang)*dist-70, rot=(Math.random()*2-1)*260;
+      el.animate([
+        {transform:"translate(-50%,-50%) rotate(0deg) scale(1)",opacity:1},
+        {transform:"translate(calc(-50% + "+dx+"px),calc(-50% + "+(dy+150)+"px)) rotate("+rot+"deg) scale(.55)",opacity:0}
+      ],{duration:950+Math.random()*650,easing:"cubic-bezier(.15,.8,.35,1)"}).onfinish=(function(e){return function(){e.remove();};})(el);
+    }
+  }
+
+  /* 拆盒流程 */
+  var taps=0, busy=false;
+  var PROMPTS=["点三下，拆开你的正缘盲盒","盒子动了！再点一下","裂开了裂开了！最后一击！"];
+  function resetBox(){
+    taps=0; busy=false;
+    box.style.display=""; box.className.baseVal=""; box.removeAttribute("class");
+    box.id="box";
+    $("crack1").classList.remove("show"); $("crack2").classList.remove("show");
+    $("lidGlow").classList.remove("show");
+    cardEl.className=""; cardEl.style.display="none";
+    againBtn.classList.remove("show");
+    dots.forEach(function(d){ d.classList.remove("on"); });
+    promptEl.textContent=PROMPTS[0];
+  }
+  function reveal(card,isNew){
+    box.style.display="none";
+    cardEl.className="show "+card.rarity.toLowerCase();
+    cardEl.style.display="block";
+    $("rarity").textContent=card.rarity==="SSR"?"✦ SSR 隐藏款 ✦":card.rarity;
+    $("symbol").textContent=card.symbol;
+    $("cardName").textContent=card.name;
+    $("cardText").textContent=card.text;
+    $("fateNum").textContent=card.fate;
+    $("newBadge").style.display=isNew?"block":"none";
+    var fill=$("fateFill"); fill.style.width="0";
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ fill.style.width=card.fate+"%"; }); });
+    promptEl.textContent=card.rarity==="SSR"?"金光！抽到隐藏款了！":
+      card.rarity==="SR"?"紫光闪闪，是 SR！":"拆开啦，你的正缘是——";
+    againBtn.classList.add("show");
+    var r=cardEl.getBoundingClientRect();
+    particles(r.left+r.width/2, r.top+r.height/2, card.rarity==="SSR"?64:card.rarity==="SR"?40:24, card.rarity==="SSR");
+    if(card.rarity==="SSR") setTimeout(function(){ particles(r.left+r.width/2,r.top+40,40,true); },380);
+  }
+  box.addEventListener("click",function(ev){
+    if(busy) return;
+    taps++;
+    dots[taps-1].classList.add("on");
+    var r=box.getBoundingClientRect();
+    particles(ev.clientX||r.left+r.width/2, ev.clientY||r.top+r.height/2, 7, false);
+    if(taps<3){
+      sndTap(taps); buzz(24);
+      box.classList.remove("shake1","shake2"); void box.getBoundingClientRect();
+      box.classList.add(taps===1?"shake1":"shake2");
+      if(taps===1) $("crack1").classList.add("show");
+      if(taps===2){ $("crack2").classList.add("show"); $("lidGlow").classList.add("show"); }
+      promptEl.textContent=PROMPTS[taps];
+      return;
+    }
+    busy=true;
+    sndTap(3); buzz([40,40,70]);
+    box.classList.add("burst");
+    var state={pity:save.pity};
+    var card=drawCard(state);
+    save.pity=state.pity; save.count++;
+    var isNew=!save.owned[card.id];
+    save.owned[card.id]=(save.owned[card.id]|0)+1;
+    persist(); refreshHud();
+    setTimeout(function(){ sndBurst(card.rarity); buzz(card.rarity==="SSR"?[60,50,60,50,120]:60); reveal(card,isNew); },430);
+  });
+  againBtn.addEventListener("click",function(){ tone(660,0.15,"triangle",0.14); resetBox(); });
+  box.addEventListener("animationend",function(e){
+    if(e.animationName==="shake1"||e.animationName==="shake2") box.classList.remove("shake1","shake2");
+  });
+
+  /* 图鉴 */
+  function renderBook(){
+    $("bookSub").textContent="已收集 "+ownedCount()+"/"+CARDS.length+" · 共拆了 "+save.count+" 个盲盒";
+    var grid=$("grid"); grid.innerHTML="";
+    CARDS.forEach(function(c){
+      var got=!!save.owned[c.id];
+      var cell=document.createElement("div");
+      cell.className="cell "+c.rarity.toLowerCase()+(got?"":" locked");
+      cell.innerHTML='<div class="sym">'+(got?c.symbol:"❔")+'</div>'+
+        '<div class="nm">'+(got?c.name:"未解锁")+'</div>'+
+        '<div class="rr">'+c.rarity+(got&&save.owned[c.id]>1?" ×"+save.owned[c.id]:"")+'</div>';
+      grid.appendChild(cell);
+    });
+  }
+  $("bookBtn").addEventListener("click",function(){ renderBook(); $("book").classList.add("show"); });
+  $("closeBook").addEventListener("click",function(){ $("book").classList.remove("show"); });
+
+  /* 防滚动/缩放/长按菜单 */
+  document.addEventListener("touchmove",function(e){ if(!$("book").classList.contains("show")) e.preventDefault(); },{passive:false});
+  document.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+  document.addEventListener("dblclick",function(e){ e.preventDefault(); });
+})();
+</script>
+</body>
+</html>
