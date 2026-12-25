@@ -1,0 +1,5 @@
+# 可选依赖：零依赖演示模式（--demo）不需要安装任何东西。
+# 真实 YOLO 检测需要 ultralytics（AGPL-3.0，见 README 许可证说明）
+ultralytics
+# 仅摄像头模式（--camera）需要
+opencv-python
